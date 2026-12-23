@@ -140,7 +140,8 @@ proxy.ts                  redirects signed-out users to /login
 | `409 conflict` on a moderation decision | Someone decided at the same moment. Reload the item and retry. |
 | `409 content_not_ready` | The upload is still processing. Retry shortly. |
 | `429` | Rate limited. Wait and retry. |
-| Upload fails with "Failed to fetch" | The browser's `PUT` to storage was blocked: the bucket's CORS rules must allow your app origin and the `PUT` method. |
+| Upload fails with "Failed to fetch" | The browser's `PUT` to storage was blocked: the bucket's CORS rules must allow your app origin, the `PUT` method, and the `Content-Type` and `If-None-Match` headers. |
+| Upload fails with `403 SignatureDoesNotMatch` | The `PUT` must send every header in `uploadHeaders` from the create response, unchanged. |
 | Reaction error "Reaction is not one of the event's configured reactionEmojis" | The event is not a `REACTION` event, or the value is not in its list. |
 | Empty event list | The organization has no events. Create one in the dashboard. |
 

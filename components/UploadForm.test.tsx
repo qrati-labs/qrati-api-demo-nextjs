@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
 
+const uploadHeaders = { "content-type": "image/jpeg", "if-none-match": "*" };
 const file = new File(["x"], "photo.jpg", { type: "image/jpeg" });
 
 function selectFile() {
@@ -33,7 +34,7 @@ describe("UploadForm", () => {
   afterEach(() => vi.clearAllMocks());
 
   it("runs create -> S3 PUT -> complete and redirects to the gallery on success", async () => {
-    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put" });
+    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put", uploadHeaders });
     vi.mocked(actions.completeUpload).mockResolvedValue({ contentId: "c1" });
 
     render(<UploadForm eventId="e1" />);
@@ -41,13 +42,13 @@ describe("UploadForm", () => {
     fireEvent.click(screen.getByText("Upload"));
 
     await waitFor(() => expect(actions.completeUpload).toHaveBeenCalledWith({ contentId: "c1", key: "k1" }));
-    expect(global.fetch).toHaveBeenCalledWith("https://s3.test/put", expect.objectContaining({ method: "PUT" }));
+    expect(global.fetch).toHaveBeenCalledWith("https://s3.test/put", expect.objectContaining({ method: "PUT", headers: uploadHeaders }));
     expect(push).toHaveBeenCalledWith("/dashboard/events/e1");
     expect(refresh).toHaveBeenCalled();
   });
 
   it("sends a clientUploadId on create and reports processing/moderation status after complete", async () => {
-    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put" });
+    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put", uploadHeaders });
     vi.mocked(actions.completeUpload).mockResolvedValue({ contentId: "c1" });
     vi.mocked(actions.uploadStatus).mockResolvedValue({
       contentId: "c1",
@@ -102,7 +103,7 @@ describe("UploadForm", () => {
   });
 
   it("still redirects when the status lookup fails after complete", async () => {
-    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put" });
+    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put", uploadHeaders });
     vi.mocked(actions.completeUpload).mockResolvedValue({ contentId: "c1" });
 
     render(<UploadForm eventId="e1" />);
@@ -113,7 +114,7 @@ describe("UploadForm", () => {
   });
 
   it("calls failUpload (not abortUpload) when the S3 PUT itself fails", async () => {
-    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put" });
+    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put", uploadHeaders });
     vi.mocked(actions.failUpload).mockResolvedValue({});
     global.fetch = vi.fn(async () => new Response(null, { status: 500 }));
 
@@ -127,7 +128,7 @@ describe("UploadForm", () => {
   });
 
   it("calls abortUpload when completeUpload throws after a successful S3 PUT", async () => {
-    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put" });
+    vi.mocked(actions.createUpload).mockResolvedValue({ contentId: "c1", key: "k1", uploadUrl: "https://s3.test/put", uploadHeaders });
     vi.mocked(actions.completeUpload).mockRejectedValue(new Error("complete failed"));
     vi.mocked(actions.abortUpload).mockResolvedValue({});
 

@@ -45,7 +45,8 @@ export function UploadForm({ eventId }: { eventId: string }) {
       setStatus("uploading to S3...");
       const put = await fetch(created.uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type || "application/octet-stream" },
+        // Part of the URL signature: storage rejects the PUT if any of these is missing or changed.
+        headers: created.uploadHeaders,
         body: file,
       });
       if (!put.ok) {
