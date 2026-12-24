@@ -191,6 +191,8 @@ const server = http.createServer(async (req, res) => {
     if (m === "PUT") {
       const body = await readBody(req);
       if (faults.s3Put) return send(res, 403, { error: "AccessDenied" });
+      // Like real storage: the header is in the URL signature, so a PUT without it is refused.
+      if (req.headers["if-none-match"] !== "*") return send(res, 403, { error: "SignatureDoesNotMatch" });
       uploadsStore.set(decodeURIComponent(p.slice(6)), body.length);
       res.writeHead(200, cors());
       return res.end();
@@ -401,7 +403,7 @@ const server = http.createServer(async (req, res) => {
         faults.createResponseLost = false;
         return problem(res, 500, "internal_error", "Internal server error");
       }
-      return send(res, 200, { contentId: c._id, key: up.key, uploadUrl: `${ORIGIN}/__s3/${encodeURIComponent(up.key)}` });
+      return send(res, 200, { contentId: c._id, key: up.key, uploadUrl: `${ORIGIN}/__s3/${encodeURIComponent(up.key)}`, uploadHeaders: { "content-type": body.rawContentType, "if-none-match": "*" } });
     }
     if (m === "POST" && path === "/uploads/complete") {
       const { contentId, key } = await readJson(req);

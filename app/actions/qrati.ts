@@ -251,6 +251,7 @@ export async function createUpload(params: {
       contentId: string;
       key: string;
       uploadUrl: string;
+      uploadHeaders: Record<string, string>;
     }>;
   });
 }
